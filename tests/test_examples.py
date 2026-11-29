@@ -8,13 +8,19 @@ from typer.testing import CliRunner
 
 from interop_trace.experiments import load_experiments
 from interop_trace.interfaces.cli import app
-from interop_trace.workflows import CometWorkflow, MSAmandaWorkflow, SageWorkflow
+from interop_trace.workflows import (
+    CometWorkflow,
+    MSAmandaWorkflow,
+    SageSnakemakeWorkflow,
+    SageWorkflow,
+)
 
 
 @pytest.mark.parametrize(
     "experiment_id, workflow_type",
     [
         ("erwinia_sage", SageWorkflow),
+        ("erwinia_sage_snakemake_adapter", SageSnakemakeWorkflow),
         ("erwinia_comet", CometWorkflow),
         ("erwinia_msamanda", MSAmandaWorkflow),
     ],

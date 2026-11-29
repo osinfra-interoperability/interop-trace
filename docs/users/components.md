@@ -80,7 +80,7 @@ Install and run it with Poetry:
 
 ```bash
 poetry install --extras snakemake
-poetry run interop-trace run erwinia_sage_snakemake --output results/snakemake-001
+poetry run interop-trace run erwinia_sage_snakemake_adapter --output results/snakemake-001
 poetry run interop-trace classify results/snakemake-001
 ```
 

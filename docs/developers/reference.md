@@ -69,6 +69,8 @@
 
 ::: interop_trace.workflows.sage
 
+::: interop_trace.workflows.sage_snakemake
+
 ::: interop_trace.workflows.comet
 
 ::: interop_trace.workflows.msamanda

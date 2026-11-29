@@ -13,6 +13,7 @@ setup before execution where needed. These tables are generated from the registr
 | workflows | [`comet`](components.md#comet) | Local Comet peptide identification |
 | workflows | [`msamanda`](components.md#msamanda) | Local MS Amanda peptide identification |
 | workflows | [`sage`](components.md#sage) | Local proteomics search and LFQ |
+| workflows | [`sage_snakemake`](components.md#sage-snakemake) | Sage search executed with Snakemake |
 | benchmarks | [`expected_peptides`](components.md#expected-peptides) | Expected-peptide recovery from target matches |
 | benchmarks | [`proteobench_dda`](components.md#proteobench-dda) | Q Exactive DDA precursor-ion quantification |
 
@@ -70,6 +71,30 @@ we preserve both the requested release and executable response.
 A nonzero exit records a workflow failure.
 Native warnings and confidence estimates still require interpretation after a
 successful exit.
+
+## Sage Snakemake
+
+`sage_snakemake` runs Sage through one bundled Snakemake rule. It accepts the
+same parameters as `sage` and uses the same cached executable and native settings.
+Install and run it with Poetry:
+
+```bash
+poetry install --extras snakemake
+poetry run interop-trace run erwinia_sage_snakemake --output results/snakemake-001
+poetry run interop-trace classify results/snakemake-001
+```
+
+For the browser interface, install with `poetry install --extras "ui snakemake"`.
+The rule runs locally with the configured thread limit. Each experiment saves
+`sage.smk`, `pipeline.json`, `snakemake-version.txt`, `snakemake.log`, the invocation
+records and the usual Sage settings, version, logs and native outputs. The saved
+pipeline supplies the exact input paths and Sage command; relative Sage settings
+resolve from the original settings directory.
+
+Snakemake requires `results.sage.tsv` as the rule output. Command failures or a
+missing target fail the workflow stage. Incomplete outputs are retained for
+inspection. Evaluation consumes the native `sage` result dialect. Each run uses
+a fresh directory.
 
 ## comet
 

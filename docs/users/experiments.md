@@ -55,8 +55,15 @@ The selected file, query and native settings remain experiment configuration.
 
 ## Snakemake projects
 
-Select `type: snakemake` to run an existing pipeline without writing another
-workflow adapter. The supplied example in `components/workflows.yaml` is:
+There are two ways to add a Snakemake workflow:
+
+- **Supply a project:** use `type: snakemake` and configure its inputs and outputs;
+  no new Python adapter is needed.
+- **Write a Python adapter:** register an implementation that prepares and invokes
+  bundled rules, as [`sage_snakemake`](components.md#sage-snakemake) does. Use this
+  when the integration needs custom Python setup or configuration logic.
+
+The supplied-project example in `components/workflows.yaml` is:
 
 ```yaml
 sage_snakemake_erwinia_tmt:

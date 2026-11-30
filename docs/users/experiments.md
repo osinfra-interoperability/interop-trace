@@ -53,6 +53,54 @@ separately from its scientific parameters. New runs save these references for
 selected datasets, databases and workflows; benchmark descriptions are excluded.
 The selected file, query and native settings remain experiment configuration.
 
+## Snakemake projects
+
+There are two ways to add a Snakemake workflow:
+
+- **Supply a project:** use `type: snakemake` and configure its inputs and outputs;
+  no new Python adapter is needed.
+- **Write a Python adapter:** register an implementation that prepares and invokes
+  bundled rules, as [`sage_snakemake`](components.md#sage-snakemake) does. Use this
+  when the integration needs custom Python setup or configuration logic.
+
+The supplied-project example in `components/workflows.yaml` is:
+
+```yaml
+sage_snakemake_erwinia_tmt:
+  type: snakemake
+  parameters:
+    project: ../settings/sage
+    snakefile: Snakefile
+    configuration: snakemake.yaml
+    cores: 2
+    inputs:
+      spectra: dataset.files
+      fasta: database.path
+      cache: cache.directory
+    result:
+      format: sage
+      files:
+        results.sage.tsv: results/results.sage.tsv
+        results.json: results/results.json
+```
+
+The project contains the Snakefile and native settings. The adapter supplies
+`spectra`, `fasta` and `cache`; the Snakefile downloads or reuses Sage and produces
+the named outputs. Evaluation receives them in the `sage` dialect. See the
+[first experiment](first-experiment.md#run-through-a-supplied-snakefile) for commands.
+Other projects can use their own configuration, dependency deployment and targets.
+
+Input bindings overwrite the selected native settings. Dotted keys address nested
+settings: `samples.files: dataset.files` sets `config["samples"]["files"]` to the
+prepared file paths. A binding to `dataset.sample_metadata` requires the dataset
+to supply that file. Otherwise, sample sheets can be supplied within the project
+and referenced by its native configuration; the adapter does not generate them.
+
+The pipeline keeps responsibility for interpreting its inputs and declaring its
+tools. Conda or Apptainer must be installed separately when selected. Other
+parameters, including optional native Snakemake arguments, are listed under
+[components](components.md#snakemake).
+
 ## Acceptance criteria
 
 Optional `acceptance` entries set inclusive, finite numeric `min` and/or `max`

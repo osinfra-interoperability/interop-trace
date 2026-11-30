@@ -7,6 +7,34 @@ sage_erwinia_tmt:
     configuration: ../settings/sage/erwinia_tmt.json
     threads: 2
 
+sage_snakemake_adapter_erwinia_tmt:
+  type: sage_snakemake
+  metadata:
+    biotools: Sage-proteomics
+  parameters:
+    version: "0.14.7"
+    configuration: ../settings/sage/erwinia_tmt.json
+    threads: 2
+
+sage_snakemake_erwinia_tmt:
+  type: snakemake
+  metadata:
+    biotools: Sage-proteomics
+  parameters:
+    project: ../settings/sage
+    snakefile: Snakefile
+    configuration: snakemake.yaml
+    cores: 2
+    inputs:
+      spectra: dataset.files
+      fasta: database.path
+      cache: cache.directory
+    result:
+      format: sage
+      files:
+        results.sage.tsv: results/results.sage.tsv
+        results.json: results/results.json
+
 comet_erwinia_tmt:
   type: comet
   metadata:

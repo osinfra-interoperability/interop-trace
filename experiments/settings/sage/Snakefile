@@ -1,0 +1,36 @@
+from pathlib import Path
+
+from interop_trace.workflows import download_sage
+from interop_trace.workflows._execution import run_command
+
+
+rule search:
+    input:
+        spectra=config["spectra"],
+        fasta=config["fasta"],
+        settings="erwinia_tmt.json",
+    output:
+        table="results/results.sage.tsv",
+        settings="results/results.json",
+    log:
+        "sage.log",
+    threads:
+        2
+    run:
+        executable = download_sage(
+            config["sage_version"], cache_dir=Path(config["cache"])
+        )
+        run_command(
+            [str(executable), "--version"], Path("version.txt"), Path.cwd()
+        )
+        run_command(
+            [
+                str(executable), str(input.settings),
+                "--disable-telemetry-i-dont-want-to-improve-sage",
+                "--fasta", str(input.fasta),
+                "--output_directory", "results",
+                *input.spectra,
+            ],
+            Path(log[0]), Path.cwd(),
+            {"RAYON_NUM_THREADS": str(threads)},
+        )

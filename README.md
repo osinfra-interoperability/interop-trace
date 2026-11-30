@@ -43,6 +43,8 @@ results. See [the interface guide](docs/users/interface.md).
 | workflows | [`comet`](docs/users/components.md#comet) |
 | workflows | [`msamanda`](docs/users/components.md#msamanda) |
 | workflows | [`sage`](docs/users/components.md#sage) |
+| workflows | [`sage_snakemake`](docs/users/components.md#sage-snakemake) |
+| workflows | [`snakemake`](docs/users/components.md#snakemake) |
 | benchmarks | [`expected_peptides`](docs/users/components.md#expected-peptides) |
 | benchmarks | [`proteobench_dda`](docs/users/components.md#proteobench-dda) |
 

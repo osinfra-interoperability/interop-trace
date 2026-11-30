@@ -18,6 +18,32 @@ Choose a new output directory for each run. Add `--check` to validate the
 configuration without downloading or executing anything. The same actions are
 available in the [local interface](interface.md).
 
+## Run through a supplied Snakefile
+
+The same inputs and evaluation are available through three execution routes:
+
+| Experiment ID | Execution |
+| --- | --- |
+| `erwinia_sage` | Direct Python adapter invoking Sage |
+| `erwinia_sage_snakemake_adapter` | Sage adapter using its bundled Snakemake rule |
+| `erwinia_sage_snakemake` | Generic adapter loading a supplied Sage Snakemake project |
+
+To run the supplied-project variant:
+
+```bash
+poetry install --extras snakemake
+poetry run interop-trace run erwinia_sage_snakemake --output results/snakemake-input-001
+poetry run interop-trace classify results/snakemake-input-001
+```
+
+Its supplied project is `experiments/settings/sage/`: `Snakefile` defines the
+search, `snakemake.yaml` pins Sage, and `erwinia_tmt.json` supplies native settings.
+The workflow profile binds measurement, database and cache paths into the config.
+The rule resolves Sage through the existing downloader, so Conda is not required
+and cached inputs/tools are reused. Evaluation and acceptance criteria are the
+same. The project copy, effective config, commands, logs and results are saved
+under the experiment's `workflow/` directory.
+
 ## Inputs
 
 Sizes verified on **18 October 2026**:

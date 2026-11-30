@@ -10,7 +10,7 @@ import pytest
 from interop_trace.databases import Database
 from interop_trace.datasets import Dataset
 from interop_trace.downloads import DownloadCache
-from interop_trace.workflows import SageWorkflow
+from interop_trace.workflows import SageSnakemakeWorkflow, SageWorkflow
 
 
 @pytest.fixture
@@ -88,6 +88,15 @@ def test_run_passes_inputs_and_collects_native_files(
     assert "sage test-version" in result.files["version.txt"].read_text()
     assert "sage stdout" in result.files["sage.log"].read_text()
     assert "sage stderr" in result.files["sage.log"].read_text()
+    if isinstance(workflow, SageSnakemakeWorkflow):
+        assert "9.27.2" in result.files["snakemake-version.txt"].read_text()
+        pipeline = json.loads(result.files["pipeline.json"].read_text())
+        assert pipeline["command"] == saved_command["command"]
+        assert "rule search:" in result.files["sage.smk"].read_text()
+        assert (
+            "--keep-incomplete"
+            in json.loads(result.files["snakemake.command.json"].read_text())["command"]
+        )
 
 
 def test_failure_preserves_log(
@@ -103,7 +112,9 @@ def test_failure_preserves_log(
     with pytest.raises(subprocess.CalledProcessError) as error:
         workflow.run(dataset, database, output_dir=output)
 
-    assert error.value.returncode == 7
+    assert error.value.returncode == (
+        1 if isinstance(workflow, SageSnakemakeWorkflow) else 7
+    )
     assert "sage stderr" in (output / "sage.log").read_text()
     assert (output / "sage-settings.json").read_bytes() == configuration.read_bytes()
     assert json.loads((output / "sage.command.json").read_text())["command"][1] == str(
@@ -138,10 +149,17 @@ def test_empty_dataset_cannot_fall_back_to_configuration(
     assert not output.exists()
 
 
-@pytest.fixture
+@pytest.fixture(
+    params=[SageWorkflow, SageSnakemakeWorkflow], ids=["direct", "snakemake"]
+)
 def workflow(
-    executable: Path, inputs: tuple[Dataset, Database, Path], tmp_path: Path
+    request: pytest.FixtureRequest,
+    executable: Path,
+    inputs: tuple[Dataset, Database, Path],
+    tmp_path: Path,
 ) -> SageWorkflow:
-    workflow = SageWorkflow(configuration=inputs[2], executable=executable, threads=3)
+    if request.param is SageSnakemakeWorkflow:
+        pytest.importorskip("snakemake")
+    workflow = request.param(configuration=inputs[2], executable=executable, threads=3)
     workflow.setup(cache=DownloadCache(tmp_path / "cache"))
     return workflow

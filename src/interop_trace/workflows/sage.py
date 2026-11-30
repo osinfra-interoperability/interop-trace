@@ -112,6 +112,16 @@ class SageWorkflow:
         written remain available for inspection. Existing output directories are
         never reused. Database format labels and file extensions are not checked.
         """
+        output_dir = self._prepare_run(dataset, output_dir)
+        self._execute(
+            self._command(dataset, database, output_dir),
+            output_dir / "sage.log",
+            self.configuration.resolve().parent,
+        )
+        return workflow_result("sage", output_dir)
+
+    def _prepare_run(self, dataset: Dataset, output_dir: Path) -> Path:
+        """Save settings and the executable version for either execution method."""
         if self._executable is None:
             raise RuntimeError("Call SageWorkflow.setup(cache=...) before run().")
         if not dataset.files:
@@ -125,12 +135,7 @@ class SageWorkflow:
             output_dir / "version.txt",
             configuration.parent,
         )
-        self._execute(
-            self._command(dataset, database, output_dir),
-            output_dir / "sage.log",
-            configuration.parent,
-        )
-        return workflow_result("sage", output_dir)
+        return output_dir
 
     def _command(
         self, dataset: Dataset, database: Database, output_dir: Path

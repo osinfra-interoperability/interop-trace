@@ -13,6 +13,8 @@ setup before execution where needed. These tables are generated from the registr
 | workflows | [`comet`](components.md#comet) | Local Comet peptide identification |
 | workflows | [`msamanda`](components.md#msamanda) | Local MS Amanda peptide identification |
 | workflows | [`sage`](components.md#sage) | Local proteomics search and LFQ |
+| workflows | [`sage_snakemake`](components.md#sage-snakemake) | Sage search executed with Snakemake |
+| workflows | [`snakemake`](components.md#snakemake) | Supplied Snakemake projects with native configuration and results |
 | benchmarks | [`expected_peptides`](components.md#expected-peptides) | Expected-peptide recovery from target matches |
 | benchmarks | [`proteobench_dda`](components.md#proteobench-dda) | Q Exactive DDA precursor-ion quantification |
 
@@ -70,6 +72,73 @@ we preserve both the requested release and executable response.
 A nonzero exit records a workflow failure.
 Native warnings and confidence estimates still require interpretation after a
 successful exit.
+
+## Sage Snakemake
+
+`sage_snakemake` runs Sage through one bundled Snakemake rule. It accepts the
+same parameters as `sage` and uses the same cached executable and native settings.
+The `erwinia_sage_snakemake_adapter` experiment demonstrates this adapter.
+Install with `poetry install --extras snakemake`.
+For the browser interface, install with `poetry install --extras "ui snakemake"`.
+The rule runs locally with the configured thread limit. Each experiment saves
+`sage.smk`, `pipeline.json`, `snakemake-version.txt`, `snakemake.log`, the invocation
+records and the usual Sage settings, version, logs and native outputs. The saved
+pipeline supplies the exact input paths and Sage command; relative Sage settings
+resolve from the original settings directory.
+
+Snakemake requires `results.sage.tsv` as the rule output. Command failures or a
+missing target fail the workflow stage. Incomplete outputs are retained for
+inspection. Evaluation consumes the native `sage` result dialect. Each run uses
+a fresh directory.
+
+## snakemake
+
+`snakemake` runs a supplied workflow project with its native configuration.
+Install the engine with `poetry install --extras snakemake`. Configure input keys
+and named result files for your pipeline; no pipeline-specific Python adapter is
+required. See the [configuration example](experiments.md#snakemake-projects).
+
+| Parameter | Meaning |
+| --- | --- |
+| `project` | Local directory containing the pipeline's sources and resources |
+| `snakefile` | Entrypoint within the project; default `workflow/Snakefile` |
+| `configuration` | Optional native YAML or JSON file within the project |
+| `inputs` | Config keys mapped to `dataset.files`, `database.path`, `dataset.sample_metadata` or `cache.directory` |
+| `result` | Native `format` and `files` mapping from evaluator roles to project-relative output paths |
+| `cores` | Positive integer; default `2` |
+| `deployment` | Optional `conda` or `apptainer`; requires that software on the host |
+| `targets` | Optional list of target files or rules; otherwise Snakemake uses its default target |
+| `arguments` | Optional list of native Snakemake arguments, such as profiles or resources |
+
+`project` resolves relative to the component YAML. Use a source-only project
+directory containing its scripts, settings and required resources, without old
+generated outputs. Execution copies it into the experiment's `workflow/project/`,
+excluding `.git`, `.snakemake` and `__pycache__`. Outputs must stay within that copy;
+the run directory must be outside the source project. Input files remain at their
+prepared locations, usually in the shared download cache.
+
+Snakemake handles dependency deployment from the pipeline's declarations. Its
+environments are separate from Interop Trace's download registry; use native
+options such as `--conda-prefix` to share environments across runs. Existing
+workflow profiles are respected; native arguments can select another profile or
+executor. The default executor is local. This adapter uses the installed,
+pinned Snakemake version, so supplied projects must support that version.
+
+Each execution preserves the project copy, `snakemake-config.json` with supplied
+settings and input overrides, the engine version, invocation records and
+`snakemake.log`. Defaults loaded by the Snakefile remain in the project sources.
+Nonzero exits or missing configured result files fail the workflow stage;
+partial outputs remain available. Evaluation reads the declared native dialect
+through the configured file roles, without output conversion. The result mapping
+selects the files passed to evaluation; other files remain accessible in the run
+browser.
+
+Assessment classifies an unavailable Snakemake installation as `environment`,
+invalid native configuration or binding paths discovered during execution as
+`configuration`, and unavailable explicitly bound inputs as `missing_input`. Errors
+reported by a nonzero Snakemake exit remain `process_error`; logs are preserved
+without inferring a cause from them. Invalid experiment definitions still stop
+the run before execution.
 
 ## comet
 

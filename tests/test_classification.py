@@ -14,6 +14,18 @@ from interop_trace.interfaces.cli import app
     [
         (None, ("unknown", "unknown", "no_recorded_error", [])),
         (
+            {"type": "MissingSoftwareError"},
+            ("failure", "environment", "environment_error", ["error.type"]),
+        ),
+        (
+            {"type": "ConfigurationError"},
+            ("failure", "configuration", "configuration_error", ["error.type"]),
+        ),
+        (
+            {"type": "MissingInputError"},
+            ("failure", "missing_input", "missing_input_error", ["error.type"]),
+        ),
+        (
             {"type": "UnsupportedFormatError"},
             (
                 "failure",

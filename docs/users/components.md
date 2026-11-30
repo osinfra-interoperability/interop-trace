@@ -139,6 +139,13 @@ through the configured file roles, without output conversion. The result mapping
 selects the files passed to evaluation; other files remain accessible in the run
 browser.
 
+Assessment classifies an unavailable Snakemake installation as `environment`,
+invalid native configuration or binding paths discovered during execution as
+`configuration`, and absent required sample metadata as `missing_input`. Errors
+reported by a nonzero Snakemake exit remain `process_error`; logs are preserved
+without inferring a cause from them. Invalid experiment definitions still stop
+the run before execution.
+
 ## comet
 
 | Parameter | Meaning |

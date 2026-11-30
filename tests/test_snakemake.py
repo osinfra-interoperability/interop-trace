@@ -10,9 +10,54 @@ import pytest
 from interop_trace.databases import Database
 from interop_trace.datasets import Dataset
 from interop_trace.downloads import DownloadCache
-from interop_trace.errors import MissingOutputError
+from interop_trace.errors import (
+    ConfigurationError,
+    MissingInputError,
+    MissingOutputError,
+    MissingSoftwareError,
+)
 from interop_trace.workflows import SnakemakeWorkflow
 from interop_trace.workflows.registry import registry
+
+
+def test_missing_engine_reports_environment_requirement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("interop_trace.workflows._snakemake.find_spec", lambda _: None)
+    workflow = SnakemakeWorkflow(
+        tmp_path, result={"format": "native", "files": {"table": "result.tsv"}}
+    )
+    with pytest.raises(MissingSoftwareError, match="poetry install --extras snakemake"):
+        workflow.setup(cache=DownloadCache(tmp_path / "cache"))
+
+
+@pytest.mark.parametrize(
+    "settings,bindings,error",
+    [
+        ("[", {}, ConfigurationError),
+        ("[]", {}, ConfigurationError),
+        ("samples: text", {"samples.files": "dataset.files"}, ConfigurationError),
+        ("{}", {"sheet": "dataset.sample_metadata"}, MissingInputError),
+    ],
+)
+def test_invalid_settings_and_missing_inputs(
+    tmp_path: Path, settings: str, bindings: dict[str, str], error: type[Exception]
+) -> None:
+    project = tmp_path / "source"
+    project.mkdir()
+    (project / "config.yaml").write_text(settings)
+    workflow = SnakemakeWorkflow(
+        project,
+        configuration="config.yaml",
+        inputs=bindings,
+        result={"format": "native", "files": {"table": "result.tsv"}},
+    )
+    with pytest.raises(error):
+        workflow.run(
+            Dataset(()),
+            Database(tmp_path / "db", "native"),
+            output_dir=tmp_path / "output",
+        )
 
 
 @pytest.mark.parametrize("mode", ["success", "command-failure", "missing-result"])

@@ -4,13 +4,16 @@ import sys
 from importlib.util import find_spec
 from pathlib import Path
 
+from interop_trace.errors import MissingSoftwareError
 from interop_trace.workflows._execution import run_command
 
 
 def require_snakemake() -> None:
     """Explain how to install the optional engine before preparing resources."""
     if find_spec("snakemake") is None:
-        raise RuntimeError("Install Snakemake with: poetry install --extras snakemake")
+        raise MissingSoftwareError(
+            "Install Snakemake with: poetry install --extras snakemake"
+        )
 
 
 def run_snakemake(

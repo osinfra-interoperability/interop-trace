@@ -11,7 +11,11 @@ import yaml
 from interop_trace.databases import Database
 from interop_trace.datasets import Dataset
 from interop_trace.downloads import DownloadCache
-from interop_trace.errors import MissingOutputError
+from interop_trace.errors import (
+    ConfigurationError,
+    MissingInputError,
+    MissingOutputError,
+)
 from interop_trace.workflows._snakemake import require_snakemake, run_snakemake
 from interop_trace.workflows.base import WorkflowResult
 from interop_trace.workflows.registry import registry
@@ -45,9 +49,9 @@ class SnakemakeWorkflow:
 
     def __post_init__(self) -> None:
         if type(self.cores) is not int or self.cores < 1:
-            raise ValueError("Snakemake cores must be a positive integer.")
+            raise ConfigurationError("Snakemake cores must be a positive integer.")
         if self.deployment not in {None, "conda", "apptainer"}:
-            raise ValueError("Snakemake deployment must be conda or apptainer.")
+            raise ConfigurationError("Snakemake deployment must be conda or apptainer.")
         if not isinstance(self.inputs, dict) or any(
             not isinstance(key, str)
             or not all(key.split("."))
@@ -55,7 +59,7 @@ class SnakemakeWorkflow:
             not in {"dataset.files", "dataset.sample_metadata", "database.path"}
             for key, value in self.inputs.items()
         ):
-            raise ValueError(
+            raise ConfigurationError(
                 "Snakemake inputs must map config keys to prepared inputs."
             )
         if (
@@ -66,10 +70,12 @@ class SnakemakeWorkflow:
             or not isinstance(self.result["files"], dict)
             or not self.result["files"]
         ):
-            raise ValueError("Snakemake result requires a format and named files.")
+            raise ConfigurationError(
+                "Snakemake result requires a format and named files."
+            )
         for name, path in self.result["files"].items():
             if not isinstance(name, str) or not name.strip():
-                raise ValueError(
+                raise ConfigurationError(
                     "Snakemake result file names must be nonempty strings."
                 )
             _project_path(self.project, path)
@@ -80,7 +86,7 @@ class SnakemakeWorkflow:
             if not isinstance(values, list) or any(
                 not isinstance(value, str) for value in values
             ):
-                raise ValueError(
+                raise ConfigurationError(
                     "Snakemake targets and arguments must be string lists."
                 )
 
@@ -95,7 +101,9 @@ class SnakemakeWorkflow:
         project = self.project.resolve()
         output_dir = output_dir.resolve()
         if output_dir.is_relative_to(project):
-            raise ValueError("Snakemake output directory must be outside its project.")
+            raise ConfigurationError(
+                "Snakemake output directory must be outside its project."
+            )
         output_dir.mkdir(parents=True, exist_ok=False)
         working = output_dir / "project"
         shutil.copytree(
@@ -133,13 +141,18 @@ class SnakemakeWorkflow:
     def _configuration(
         self, project: Path, dataset: Dataset, database: Database
     ) -> dict[str, Any]:
-        configuration = (
-            yaml.safe_load(_project_path(project, self.configuration).read_text())
-            if self.configuration is not None
-            else {}
-        )
+        try:
+            configuration = (
+                yaml.safe_load(_project_path(project, self.configuration).read_text())
+                if self.configuration is not None
+                else {}
+            )
+        except yaml.YAMLError as error:
+            raise ConfigurationError(
+                f"Invalid Snakemake configuration {self.configuration}: {error}"
+            ) from error
         if not isinstance(configuration, dict):
-            raise ValueError("Snakemake configuration must be a mapping.")
+            raise ConfigurationError("Snakemake configuration must be a mapping.")
         sources = {
             "dataset.files": [str(path.resolve()) for path in dataset.files],
             "database.path": str(database.path.resolve()),
@@ -151,13 +164,17 @@ class SnakemakeWorkflow:
         }
         for key, source in self.inputs.items():
             if sources[source] is None:
-                raise ValueError("Snakemake input requires dataset sample metadata.")
+                raise MissingInputError(
+                    "Snakemake input requires dataset sample metadata."
+                )
             current = configuration
             *parents, leaf = key.split(".")
             for parent in parents:
                 current = current.setdefault(parent, {})
                 if not isinstance(current, dict):
-                    raise ValueError(f"Snakemake config path {key!r} is not a mapping.")
+                    raise ConfigurationError(
+                        f"Snakemake config path {key!r} is not a mapping."
+                    )
             current[leaf] = sources[source]
         return configuration
 
@@ -165,8 +182,8 @@ class SnakemakeWorkflow:
 def _project_path(project: Path, relative: str) -> Path:
     """Keep entrypoints, configuration and selected results inside the snapshot."""
     if not isinstance(relative, str) or Path(relative).is_absolute():
-        raise ValueError("Snakemake project paths must be relative paths.")
+        raise ConfigurationError("Snakemake project paths must be relative paths.")
     path = (project / relative).resolve()
     if not path.is_relative_to(project.resolve()):
-        raise ValueError(f"Snakemake path leaves its project: {relative}")
+        raise ConfigurationError(f"Snakemake path leaves its project: {relative}")
     return path

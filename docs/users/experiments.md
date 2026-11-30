@@ -53,6 +53,48 @@ separately from its scientific parameters. New runs save these references for
 selected datasets, databases and workflows; benchmark descriptions are excluded.
 The selected file, query and native settings remain experiment configuration.
 
+## Snakemake projects
+
+Select `type: snakemake` to run an existing pipeline without writing another
+workflow adapter. For example, add a profile to `components/workflows.yaml`:
+
+```yaml
+external_search:
+  type: snakemake
+  parameters:
+    project: ../../pipelines/my-search
+    snakefile: workflow/Snakefile
+    configuration: config/config.yaml
+    cores: 2
+    deployment: conda
+    inputs:
+      spectra: dataset.files
+      fasta: database.path
+    targets:
+      - results/results.sage.tsv
+    result:
+      format: sage
+      files:
+        results.sage.tsv: results/results.sage.tsv
+```
+
+Here, `my-search` is your supplied project. Its configuration expects `spectra`
+and `fasta`, and its Snakefile produces a Sage table at the specified path.
+Choose `workflow: external_search` in an experiment and select a benchmark that
+understands that result dialect. Run it through the same CLI or UI as any other
+experiment, after `poetry install --extras snakemake`.
+
+Input bindings overwrite the selected native settings. Dotted keys address nested
+settings: `samples.files: dataset.files` sets `config["samples"]["files"]` to the
+prepared file paths. A binding to `dataset.sample_metadata` requires the dataset
+to supply that file. Otherwise, sample sheets can be supplied within the project
+and referenced by its native configuration; the adapter does not generate them.
+
+The pipeline keeps responsibility for interpreting its inputs and declaring its
+tools. Conda or Apptainer must be installed separately when selected. Other
+parameters, including optional native Snakemake arguments, are listed under
+[components](components.md#snakemake).
+
 ## Acceptance criteria
 
 Optional `acceptance` entries set inclusive, finite numeric `min` and/or `max`

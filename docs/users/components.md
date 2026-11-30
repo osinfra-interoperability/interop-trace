@@ -102,8 +102,42 @@ a fresh directory.
 `snakemake` runs a supplied workflow project with its native configuration.
 Install the engine with `poetry install --extras snakemake`. Configure input keys
 and named result files for your pipeline; no pipeline-specific Python adapter is
-required. The project, effective configuration, engine version and logs are saved
-with the experiment.
+required. See the [configuration example](experiments.md#snakemake-projects).
+
+| Parameter | Meaning |
+| --- | --- |
+| `project` | Local directory containing the pipeline's sources and resources |
+| `snakefile` | Entrypoint within the project; default `workflow/Snakefile` |
+| `configuration` | Optional native YAML or JSON file within the project |
+| `inputs` | Config keys mapped to `dataset.files`, `database.path` or `dataset.sample_metadata` |
+| `result` | Native `format` and `files` mapping from evaluator roles to project-relative output paths |
+| `cores` | Positive integer; default `2` |
+| `deployment` | Optional `conda` or `apptainer`; requires that software on the host |
+| `targets` | Optional list of target files or rules; otherwise Snakemake uses its default target |
+| `arguments` | Optional list of native Snakemake arguments, such as profiles or resources |
+
+`project` resolves relative to the component YAML. Use a source-only project
+directory containing its scripts, settings and required resources, without old
+generated outputs. Execution copies it into the experiment's `workflow/project/`,
+excluding `.git`, `.snakemake` and `__pycache__`. Outputs must stay within that copy;
+the run directory must be outside the source project. Input files remain at their
+prepared locations, usually in the shared download cache.
+
+Snakemake handles dependency deployment from the pipeline's declarations. Its
+environments are separate from Interop Trace's download registry; use native
+options such as `--conda-prefix` to share environments across runs. Existing
+workflow profiles are respected; native arguments can select another profile or
+executor. The default executor is local. This adapter uses the installed,
+pinned Snakemake version, so supplied projects must support that version.
+
+Each execution preserves the project copy, `snakemake-config.json` with supplied
+settings and input overrides, the engine version, invocation records and
+`snakemake.log`. Defaults loaded by the Snakefile remain in the project sources.
+Nonzero exits or missing configured result files fail the workflow stage;
+partial outputs remain available. Evaluation reads the declared native dialect
+through the configured file roles, without output conversion. The result mapping
+selects the files passed to evaluation; other files remain accessible in the run
+browser.
 
 ## comet
 

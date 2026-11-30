@@ -77,14 +77,8 @@ successful exit.
 
 `sage_snakemake` runs Sage through one bundled Snakemake rule. It accepts the
 same parameters as `sage` and uses the same cached executable and native settings.
-Install and run it with Poetry:
-
-```bash
-poetry install --extras snakemake
-poetry run interop-trace run erwinia_sage_snakemake_adapter --output results/snakemake-001
-poetry run interop-trace classify results/snakemake-001
-```
-
+The `erwinia_sage_snakemake_adapter` experiment demonstrates this adapter.
+Install with `poetry install --extras snakemake`.
 For the browser interface, install with `poetry install --extras "ui snakemake"`.
 The rule runs locally with the configured thread limit. Each experiment saves
 `sage.smk`, `pipeline.json`, `snakemake-version.txt`, `snakemake.log`, the invocation
@@ -141,7 +135,7 @@ browser.
 
 Assessment classifies an unavailable Snakemake installation as `environment`,
 invalid native configuration or binding paths discovered during execution as
-`configuration`, and absent required sample metadata as `missing_input`. Errors
+`configuration`, and unavailable explicitly bound inputs as `missing_input`. Errors
 reported by a nonzero Snakemake exit remain `process_error`; logs are preserved
 without inferring a cause from them. Invalid experiment definitions still stop
 the run before execution.

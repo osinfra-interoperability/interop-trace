@@ -56,33 +56,32 @@ The selected file, query and native settings remain experiment configuration.
 ## Snakemake projects
 
 Select `type: snakemake` to run an existing pipeline without writing another
-workflow adapter. For example, add a profile to `components/workflows.yaml`:
+workflow adapter. The supplied example in `components/workflows.yaml` is:
 
 ```yaml
-external_search:
+sage_snakemake_erwinia_tmt:
   type: snakemake
   parameters:
-    project: ../../pipelines/my-search
-    snakefile: workflow/Snakefile
-    configuration: config/config.yaml
+    project: ../settings/sage
+    snakefile: Snakefile
+    configuration: snakemake.yaml
     cores: 2
-    deployment: conda
     inputs:
       spectra: dataset.files
       fasta: database.path
-    targets:
-      - results/results.sage.tsv
+      cache: cache.directory
     result:
       format: sage
       files:
         results.sage.tsv: results/results.sage.tsv
+        results.json: results/results.json
 ```
 
-Here, `my-search` is your supplied project. Its configuration expects `spectra`
-and `fasta`, and its Snakefile produces a Sage table at the specified path.
-Choose `workflow: external_search` in an experiment and select a benchmark that
-understands that result dialect. Run it through the same CLI or UI as any other
-experiment, after `poetry install --extras snakemake`.
+The project contains the Snakefile and native settings. The adapter supplies
+`spectra`, `fasta` and `cache`; the Snakefile downloads or reuses Sage and produces
+the named outputs. Evaluation receives them in the `sage` dialect. See the
+[first experiment](first-experiment.md#run-through-a-supplied-snakefile) for commands.
+Other projects can use their own configuration, dependency deployment and targets.
 
 Input bindings overwrite the selected native settings. Dotted keys address nested
 settings: `samples.files: dataset.files` sets `config["samples"]["files"]` to the

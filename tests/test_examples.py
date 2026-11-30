@@ -13,6 +13,7 @@ from interop_trace.workflows import (
     MSAmandaWorkflow,
     SageSnakemakeWorkflow,
     SageWorkflow,
+    SnakemakeWorkflow,
 )
 
 
@@ -21,6 +22,7 @@ from interop_trace.workflows import (
     [
         ("erwinia_sage", SageWorkflow),
         ("erwinia_sage_snakemake_adapter", SageSnakemakeWorkflow),
+        ("erwinia_sage_snakemake", SnakemakeWorkflow),
         ("erwinia_comet", CometWorkflow),
         ("erwinia_msamanda", MSAmandaWorkflow),
     ],
@@ -42,6 +44,11 @@ def test_documented_experiment_from_another_directory(
     # YAML construction does not check native file existence; catch broken moves.
     workflow = load_experiments(directory, [experiment_id]).experiments[0].workflow
     assert isinstance(workflow, workflow_type)
-    assert workflow.configuration.is_file()
+    if isinstance(workflow, SnakemakeWorkflow):
+        assert (workflow.project / workflow.snakefile).is_file()
+        assert workflow.configuration is not None
+        assert (workflow.project / workflow.configuration).is_file()
+    else:
+        assert workflow.configuration.is_file()
     http_transport.assert_not_called()
     assert not (tmp_path / ".interop_trace").exists()

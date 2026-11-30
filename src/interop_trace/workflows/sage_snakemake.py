@@ -1,15 +1,14 @@
 """Execute a Sage search through a bundled Snakemake workflow."""
 
 import json
-import sys
 from importlib.resources import files
-from importlib.util import find_spec
 from pathlib import Path
 
 from interop_trace.databases import Database
 from interop_trace.datasets import Dataset
 from interop_trace.downloads import DownloadCache
-from interop_trace.workflows._execution import run_command, workflow_result
+from interop_trace.workflows._execution import workflow_result
+from interop_trace.workflows._snakemake import require_snakemake, run_snakemake
 from interop_trace.workflows.base import WorkflowResult
 from interop_trace.workflows.registry import registry
 from interop_trace.workflows.sage import SageWorkflow
@@ -25,10 +24,7 @@ class SageSnakemakeWorkflow(SageWorkflow):
     """Use Sage's settings, downloads and output dialect with a Snakemake rule."""
 
     def setup(self, *, cache: DownloadCache) -> None:
-        if find_spec("snakemake") is None:
-            raise RuntimeError(
-                "Install Snakemake with: poetry install --extras snakemake"
-            )
+        require_snakemake()
         super().setup(cache=cache)
 
     def run(
@@ -60,27 +56,11 @@ class SageSnakemakeWorkflow(SageWorkflow):
             + "\n",
             encoding="utf-8",
         )
-        snakemake = [sys.executable, "-m", "snakemake"]
-        run_command(
-            [*snakemake, "--version"], output_dir / "snakemake-version.txt", output_dir
-        )
-        run_command(
-            [
-                *snakemake,
-                "--snakefile",
-                str(snakefile),
-                "--configfile",
-                str(configuration),
-                "--cores",
-                str(self.threads),
-                "--keep-incomplete",
-                "--printshellcmds",
-                "--executor",
-                "local",
-                "--workflow-profile",
-                "none",
-            ],
-            output_dir / "snakemake.log",
-            output_dir,
+        run_snakemake(
+            snakefile,
+            configuration,
+            cores=self.threads,
+            cwd=output_dir,
+            records=output_dir,
         )
         return workflow_result("sage", output_dir)

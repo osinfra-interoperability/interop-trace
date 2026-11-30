@@ -9,6 +9,9 @@ from interop_trace.experiments.records import experiment_rows, save_table
 from interop_trace.status import AssessmentCategory, AssessmentOutcome, ExecutionStatus
 
 _ERROR_CATEGORIES = {
+    "MissingSoftwareError": AssessmentCategory.ENVIRONMENT,
+    "ConfigurationError": AssessmentCategory.CONFIGURATION,
+    "MissingInputError": AssessmentCategory.MISSING_INPUT,
     "UnsupportedFormatError": AssessmentCategory.UNSUPPORTED_FORMAT,
     "MissingOutputError": AssessmentCategory.MISSING_OUTPUT,
     "ResultSchemaError": AssessmentCategory.SCHEMA_MISMATCH,

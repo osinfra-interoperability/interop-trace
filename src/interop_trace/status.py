@@ -49,6 +49,8 @@ class AssessmentCategory(StrEnum):
 
     PERMISSION = "permission"
     ENVIRONMENT = "environment"
+    CONFIGURATION = "configuration"
+    MISSING_INPUT = "missing_input"
     PROCESS_ERROR = "process_error"
     MISSING_FILE = "missing_file"
     FILESYSTEM = "filesystem"

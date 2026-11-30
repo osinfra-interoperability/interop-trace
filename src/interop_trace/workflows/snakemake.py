@@ -33,7 +33,8 @@ class SnakemakeWorkflow:
 
     Project paths are relative to ``project``. Input keys use dot-separated
     configuration paths; values select ``dataset.files``,
-    ``dataset.sample_metadata`` or ``database.path``. Result settings contain
+    ``dataset.sample_metadata``, ``database.path`` or ``cache.directory``.
+    Result settings contain
     ``format`` and a ``files`` mapping from evaluator roles to project paths.
     """
 
@@ -46,6 +47,7 @@ class SnakemakeWorkflow:
     inputs: dict[str, str] = field(default_factory=dict)
     targets: list[str] = field(default_factory=list)
     arguments: list[str] = field(default_factory=list)
+    _cache: Path | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if type(self.cores) is not int or self.cores < 1:
@@ -56,7 +58,12 @@ class SnakemakeWorkflow:
             not isinstance(key, str)
             or not all(key.split("."))
             or value
-            not in {"dataset.files", "dataset.sample_metadata", "database.path"}
+            not in {
+                "dataset.files",
+                "dataset.sample_metadata",
+                "database.path",
+                "cache.directory",
+            }
             for key, value in self.inputs.items()
         ):
             raise ConfigurationError(
@@ -93,6 +100,7 @@ class SnakemakeWorkflow:
     def setup(self, *, cache: DownloadCache) -> None:
         """Check the engine; Snakemake handles the project's declared software."""
         require_snakemake()
+        self._cache = cache.root
 
     def run(
         self, dataset: Dataset, database: Database, *, output_dir: Path
@@ -154,6 +162,7 @@ class SnakemakeWorkflow:
         if not isinstance(configuration, dict):
             raise ConfigurationError("Snakemake configuration must be a mapping.")
         sources = {
+            "cache.directory": str(self._cache) if self._cache is not None else None,
             "dataset.files": [str(path.resolve()) for path in dataset.files],
             "database.path": str(database.path.resolve()),
             "dataset.sample_metadata": (
@@ -164,9 +173,7 @@ class SnakemakeWorkflow:
         }
         for key, source in self.inputs.items():
             if sources[source] is None:
-                raise MissingInputError(
-                    "Snakemake input requires dataset sample metadata."
-                )
+                raise MissingInputError(f"Snakemake input {source!r} is unavailable.")
             current = configuration
             *parents, leaf = key.split(".")
             for parent in parents:

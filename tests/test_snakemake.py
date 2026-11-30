@@ -96,6 +96,7 @@ def test_project_execution_and_evidence(tmp_path: Path, mode: str) -> None:
                 "samples.files": "dataset.files",
                 "reference": "database.path",
                 "sheet": "dataset.sample_metadata",
+                "cache": "cache.directory",
             },
             "result": {
                 "format": "example-native",
@@ -132,6 +133,7 @@ def test_project_execution_and_evidence(tmp_path: Path, mode: str) -> None:
     assert saved["samples"] == {"keep": True, "files": [str(spectra)]}
     assert saved["reference"] == str(fasta)
     assert saved["sheet"] == str(sheet)
+    assert saved["cache"] == str(tmp_path / "cache")
     assert saved["label"] == "original setting"
     assert json.loads((output / "project/results/native.tsv").read_text()) == saved
     assert "pipeline diagnostic" in (output / "snakemake.log").read_text()

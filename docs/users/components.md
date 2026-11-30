@@ -109,7 +109,7 @@ required. See the [configuration example](experiments.md#snakemake-projects).
 | `project` | Local directory containing the pipeline's sources and resources |
 | `snakefile` | Entrypoint within the project; default `workflow/Snakefile` |
 | `configuration` | Optional native YAML or JSON file within the project |
-| `inputs` | Config keys mapped to `dataset.files`, `database.path` or `dataset.sample_metadata` |
+| `inputs` | Config keys mapped to `dataset.files`, `database.path`, `dataset.sample_metadata` or `cache.directory` |
 | `result` | Native `format` and `files` mapping from evaluator roles to project-relative output paths |
 | `cores` | Positive integer; default `2` |
 | `deployment` | Optional `conda` or `apptainer`; requires that software on the host |

@@ -62,5 +62,6 @@ class SageSnakemakeWorkflow(SageWorkflow):
             cores=self.threads,
             cwd=output_dir,
             records=output_dir,
+            arguments=["--workflow-profile", "none"],
         )
         return workflow_result("sage", output_dir)
